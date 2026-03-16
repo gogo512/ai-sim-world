@@ -1,0 +1,99 @@
+[gd_scene load_steps=6 format=3 uid="uid://npc_intelligent_001"]
+
+[ext_resource type="Script" path="res://src/npc/intelligent_npc.gd" id="1_npc"]
+[ext_resource type="Script" path="res://src/ai/llm_client.gd" id="2_llm"]
+[ext_resource type="Script" path="res://src/ai/npc_memory.gd" id="3_memory"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_npc"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_npc"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_detection"]
+radius = 5.0
+
+[node name="IntelligentNPC" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1_npc")
+npc_name = "智能NPC"
+personality = "友善、好奇、乐于助人"
+role = "村民"
+detection_radius = 5.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("CapsuleMesh_npc")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_npc")
+
+[node name="DetectionArea" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DetectionArea"]
+shape = SubResource("SphereShape3D_detection")
+
+[node name="LLMClient" type="Node" parent="."]
+script = ExtResource("2_llm")
+provider = "openai"
+model = "gpt-4"
+temperature = 0.7
+max_tokens = 500
+
+[node name="Memory" type="Node" parent="."]
+script = ExtResource("3_memory")
+max_short_term_memories = 10
+max_long_term_memories = 100
+memory_decay_time = 300.0
+
+[node name="DialogueUI" type="CanvasLayer" parent="."]
+visible = false
+
+[node name="Panel" type="Panel" parent="DialogueUI"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -150.0
+offset_right = 300.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="DialogueUI/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="NameLabel" type="Label" parent="DialogueUI/Panel/VBoxContainer"]
+layout_mode = 2
+text = "NPC Name"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="DialogueUI/Panel/VBoxContainer"]
+layout_mode = 2
+
+[node name="DialogueText" type="Label" parent="DialogueUI/Panel/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Hello! How can I help you today?"
+autowrap_mode = 3
+
+[node name="NameTag3D" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+pixel_size = 0.01
+billboard = 1
+text = "NPC"
+font_size = 32
+outline_size = 4

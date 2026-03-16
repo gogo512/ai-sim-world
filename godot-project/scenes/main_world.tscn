@@ -1,0 +1,209 @@
+[gd_scene load_steps=10 format=3 uid="uid://c8yvxg3ulq3a2"]
+
+[ext_resource type="Script" path="res://src/recording/multi_camera.gd" id="1_multi_cam"]
+[ext_resource type="Script" path="res://src/recording/video_recorder.gd" id="2_recorder"]
+[ext_resource type="Script" path="res://scenes/game_controller.gd" id="3_controller"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.4, 0.7, 1, 1)
+sky_horizon_color = Color(0.7, 0.8, 0.9, 1)
+ground_bottom_color = Color(0.2, 0.2, 0.2, 1)
+ground_horizon_color = Color(0.4, 0.4, 0.4, 1)
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+tonemap_mode = 2
+ssao_enabled = true
+ssil_enabled = true
+glow_enabled = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(100, 1, 100)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_1"]
+size = Vector2(100, 100)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1"]
+albedo_color = Color(0.3, 0.5, 0.3, 1)
+roughness = 0.8
+
+[sub_resource type="GDScript" id="GDScript_player"]
+script/source = "extends CharacterBody3D
+
+@export var speed = 8.0
+@export var jump_velocity = 8.0
+@export var mouse_sensitivity = 0.003
+
+var gravity = ProjectSettings.get_setting(\"physics/3d/default_gravity\")
+
+@onready var camera = $Camera3D
+
+func _ready():
+    Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+func _physics_process(delta):
+    if not is_on_floor():
+        velocity.y -= gravity * delta
+    
+    if Input.is_action_just_pressed(\"ui_accept\") and is_on_floor():
+        velocity.y = jump_velocity
+    
+    var input_dir = Input.get_vector(\"ui_left\", \"ui_right\", \"ui_up\", \"ui_down\")
+    var direction = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+    
+    if direction:
+        velocity.x = direction.x * speed
+        velocity.z = direction.z * speed
+    else:
+        velocity.x = move_toward(velocity.x, 0, speed)
+        velocity.z = move_toward(velocity.z, 0, speed)
+    
+    move_and_slide()
+
+func _input(event):
+    if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+        rotate_y(-event.relative.x * mouse_sensitivity)
+        camera.rotate_x(-event.relative.y * mouse_sensitivity)
+        camera.rotation.x = clamp(camera.rotation.x, -PI/2, PI/2)
+    
+    if event.is_action_pressed(\"ui_cancel\"):
+        if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+            Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+        else:
+            Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+"
+
+[node name="MainWorld" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.433013, 0.25, 0, 0.5, 0.866025, -0.5, -0.75, 0.433013, 0, 20, 0)
+shadow_enabled = true
+shadow_bias = 0.05
+directional_shadow_max_distance = 100.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_1")
+surface_material_override/0 = SubResource("StandardMaterial3D_1")
+
+[node name="GroundCollision" type="StaticBody3D" parent="Ground"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground/GroundCollision"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="NPCs" type="Node3D" parent="."]
+
+[node name="CameraSystem" type="Node3D" parent="."]
+script = ExtResource("1_multi_cam")
+
+[node name="VideoRecorder" type="Node" parent="."]
+script = ExtResource("2_recorder")
+fps = 60
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="RecordingPanel" type="Panel" parent="UI"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -250.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 200.0
+grow_horizontal = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="UI/RecordingPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Title" type="Label" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+text = "AI Simulation World"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+text = "Recording Control"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+
+[node name="StartRecordBtn" type="Button" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+text = "▶ Start Recording"
+
+[node name="StopRecordBtn" type="Button" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+text = "⏹ Stop Recording"
+disabled = true
+
+[node name="HSeparator2" type="HSeparator" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+
+[node name="CameraLabel" type="Label" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+text = "Camera: Main"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+
+[node name="FreeCamBtn" type="Button" parent="UI/RecordingPanel/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Free"
+
+[node name="FollowBtn" type="Button" parent="UI/RecordingPanel/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Follow"
+
+[node name="CinemaBtn" type="Button" parent="UI/RecordingPanel/VBoxContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cinema"
+
+[node name="HSeparator3" type="HSeparator" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+
+[node name="ControlsLabel" type="Label" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+text = "Controls: WASD=Move | RClick=Look | F5=Screenshot | F6=Record"
+autowrap_mode = 3
+
+[node name="StatusLabel" type="Label" parent="UI/RecordingPanel/VBoxContainer"]
+layout_mode = 2
+text = "Status: Ready"
+vertical_alignment = 2
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+collision_layer = 2
+script = SubResource("GDScript_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Player"]
+mesh = SubResource("PlaneMesh_1")
+
+[node name="Camera3D" type="Camera3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+current = true
+
+[node name="GameController" type="Node" parent="."]
+script = ExtResource("3_controller")

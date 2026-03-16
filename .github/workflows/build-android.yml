@@ -10,6 +10,9 @@ on:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
     
     steps:
     - name: Checkout code
@@ -40,31 +43,23 @@ jobs:
         sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|' export_presets.cfg
       working-directory: ./godot-project
     
-    - name: List files for debug
-      run: |
-        pwd
-        ls -la
-        ls -la godot-project/
-    
     - name: Build Android APK
       run: |
         mkdir -p builds/android
         godot --headless --path ./godot-project --export-release "Android" ./builds/android/ai-sim-world.apk
+        ls -lh builds/android/
     
-    - name: Check build output
-      run: |
-        ls -la builds/android/
-    
-    - name: Upload APK
+    - name: Upload APK to Artifact
       uses: actions/upload-artifact@v4
       with:
         name: android-apk
-        path: ./builds/android/*.apk
+        path: ./builds/android/ai-sim-world.apk
+        retention-days: 90
     
-    - name: Upload to Release
-      if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    - name: Upload APK to Release
+      if: startsWith(github.ref, 'refs/tags/')
       uses: softprops/action-gh-release@v1
       with:
-        files: ./builds/android/*.apk
+        files: ./builds/android/ai-sim-world.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
